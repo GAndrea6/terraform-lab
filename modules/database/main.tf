@@ -41,3 +41,9 @@ resource "azurerm_postgresql_flexible_server_firewall_rule" "my_ip" {
   start_ip_address = var.allowed_ip
   end_ip_address   = var.allowed_ip
 }
+
+resource "azurerm_postgresql_flexible_server_configuration" "secure_transport" {
+  name      = "require_secure_transport"
+  server_id = azurerm_postgresql_flexible_server.this.id
+  value     = "on"
+}

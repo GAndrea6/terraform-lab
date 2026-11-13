@@ -18,6 +18,32 @@ resource "azurerm_network_security_group" "app" {
   resource_group_name = var.resource_group_name
   location            = var.location
   tags                = var.tags
+
+  # Unica porta aperta dall'esterno: HTTPS
+  security_rule {
+    name                       = "allow-https-inbound"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "Internet"
+    destination_address_prefix = "*"
+  }
+
+  # Amministrazione remota mai raggiungibile da Internet
+  security_rule {
+    name                       = "deny-ssh-rdp-from-internet"
+    priority                   = 200
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_ranges    = ["22", "3389"]
+    source_address_prefix      = "Internet"
+    destination_address_prefix = "*"
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
