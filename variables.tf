@@ -36,3 +36,9 @@ variable "db_location" {
   type        = string
   default     = null
 }
+
+variable "alert_email" {
+  description = "Indirizzo che riceve gli avvisi"
+  type        = string
+  default     = ""
+}

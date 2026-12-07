@@ -57,6 +57,7 @@ module "monitoring" {
   resource_group_name = azurerm_resource_group.main.name
   location            = var.location
   tags                = local.tags
+  alert_email         = var.alert_email
 }
 
 # 6. Identity: identità gestita dell'applicazione
@@ -106,4 +107,27 @@ module "keyvault" {
   admin_object_id     = data.azurerm_client_config.current.object_id
   reader_object_ids   = [azurerm_user_assigned_identity.app.principal_id]
   db_password         = module.database.admin_password
+}
+
+
+# Azure Monitor: log di audit del Key Vault (chi legge i segreti)
+resource "azurerm_monitor_diagnostic_setting" "keyvault" {
+  name                       = "diag-keyvault"
+  target_resource_id         = module.keyvault.id
+  log_analytics_workspace_id = module.monitoring.workspace_id
+
+  enabled_log {
+    category = "AuditEvent"
+  }
+}
+
+# Azure Monitor: log del database
+resource "azurerm_monitor_diagnostic_setting" "postgres" {
+  name                       = "diag-postgres"
+  target_resource_id         = module.database.id
+  log_analytics_workspace_id = module.monitoring.workspace_id
+
+  enabled_log {
+    category = "PostgreSQLLogs"
+  }
 }

@@ -299,6 +299,46 @@ None. Database, firewall rule and Key Vault were created with Terraform.
 - Key Vault purge protection is off to allow `terraform destroy` in the lab.
 - Database authentication still uses a password; Microsoft Entra authentication would remove it.
 
+## Part 5: Monitoring
+
+### Components
+
+| Component | Purpose |
+|---|---|
+| Azure Monitor | Metrics, logs and alerts |
+| Log Analytics workspace | Central log storage, queried with KQL |
+| Application Insights | Requests, failures, response time and dependencies of the app |
+| Diagnostic settings | Key Vault audit logs and PostgreSQL logs sent to Log Analytics |
+| Action group + metric alerts | Email notification when something goes wrong |
+
+### Alerts
+
+| Alert | Condition |
+|---|---|
+| Failed requests | More than 3 failed requests in 5 minutes |
+| Slow responses | Average response time above 1000 ms over 5 minutes |
+
+### How to tell "down" from "slow"
+
+| Symptom | Conclusion |
+|---|---|
+| `/health` fails or no telemetry arrives | The application is down |
+| Many requests with `Success == false` | Up but failing (application error) |
+| Requests succeed but `DurationMs` is high | Slow |
+| `/health` fast, `/health/db` slow | The database is the bottleneck |
+
+### Testing
+
+Test endpoints `/error` and `/slow` exist only when `ENABLE_TEST_ENDPOINTS=true` (local
+`.env`). They are disabled by default and must never be enabled in production. Traffic,
+errors and slow requests were generated with `curl`, and results were checked in
+Application Insights and with KQL queries in Log Analytics.
+
+### Not covered yet
+
+CPU, memory and container logs require the application to run on Azure Container
+Apps; today it runs locally.
+
 ## Project structure
 
 | File | Purpose |
@@ -362,3 +402,13 @@ None. Database, firewall rule and Key Vault were created with Terraform.
 - [x] No access key in Git
 - [~] Public access reduced (database restricted to my IP; other services documented)
 - [x] Secrets outside the repository
+
+### Day 27: Monitoring
+
+- [x] Azure Monitor (alerts, diagnostic settings)
+- [x] Log Analytics
+- [x] Application Insights
+- [x] Alerts (application errors, slow responses)
+- [x] Requests, errors and response time monitored
+- [x] Traffic and errors generated, logs verified
+- [~] CPU, memory and container logs (need the app on Azure Container Apps)

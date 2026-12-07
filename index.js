@@ -1,3 +1,13 @@
+// Monitoring: attivo solo se c'è la connection string
+let aiClient = null;
+if (process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
+  const appInsights = require("applicationinsights");
+  appInsights.setup().start();
+  aiClient = appInsights.defaultClient;
+  console.log(JSON.stringify({ level: "info", message: "application insights enabled" }));
+} else {
+  console.log(JSON.stringify({ level: "warn", message: "application insights disabled (no connection string)" }));
+}
 const http = require("http");
 const pkg = require("./package.json");
 const db = require("./db");
@@ -9,6 +19,7 @@ const config = {
   port: Number(process.env.PORT) || 3000,
   logLevel: process.env.LOG_LEVEL || "info",
   version: process.env.APP_VERSION || pkg.version,
+    testEndpoints: process.env.ENABLE_TEST_ENDPOINTS === "true",
 };
 
 // ---------- Logging ----------
@@ -49,8 +60,7 @@ function readBody(req, limit = 10000) {
   });
 }
 
-const KNOWN_PATHS = ["/", "/health", "/health/db", "/version", "/notes"];
-
+const KNOWN_PATHS = ["/", "/health", "/health/db", "/version", "/notes", "/error", "/slow"];
 // ---------- Gestione delle richieste ----------
 async function handle(req, res) {
   const path = new URL(req.url, "http://localhost").pathname;
@@ -104,7 +114,19 @@ async function handle(req, res) {
       }
       return sendJson(res, 201, await db.addNote(text));
     }
+    // Endpoint SOLO per i test di monitoring (spenti di default)
+    case "GET /error":
+      if (!config.testEndpoints) return send(res, 404, "Not Found");
+      throw new Error("intentional test error");
 
+    case "GET /slow": {
+      if (!config.testEndpoints) return send(res, 404, "Not Found");
+      const wanted = Number(new URL(req.url, "http://localhost").searchParams.get("ms"));
+      const ms = Math.min(wanted || 2000, 5000);
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return send(res, 200, `slow response (${ms} ms)`);
+    }
+    
     default:
       if (KNOWN_PATHS.includes(path)) {
         return send(res, 405, "Method Not Allowed");

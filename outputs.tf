@@ -41,3 +41,8 @@ output "key_vault_name" {
 output "key_vault_uri" {
   value = module.keyvault.uri
 }
+
+output "app_insights_connection_string" {
+  value     = module.monitoring.connection_string
+  sensitive = true
+}
